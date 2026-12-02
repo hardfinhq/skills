@@ -159,10 +159,16 @@ Tell them the change needs write access, and sign in again for it only when they
 Before any change:
 
 1. Read the record you are about to change, and work from what it says now
-2. For more than a few records, or anything that deletes, scraps or archives, tell the person
-   what will change and wait for them to agree
+2. For more than a few records, anything that deletes, scraps or archives, or anything that
+   cannot be undone, tell the person what will change and wait for them to agree
 3. Make the change
 4. Read the record back to confirm it
+
+An operation that cannot be undone, such as creating an asset, says so. Its description opens
+with **Cannot be undone.** and a note saying what stays, in `--help`, in `describe` and in the
+API reference. The OpenAPI document marks it `x-hardfin-irreversible: true`, and its MCP tool
+carries `com.hardfin/irreversible` in `_meta`. Check every argument of such a call with the
+person first, because a mistake cannot be corrected by undoing it.
 
 Set fields with one flag each, or send the whole body as JSON with `--input`:
 
