@@ -117,14 +117,15 @@ Load in order. Each create answers with the record's key and ID; later records p
 every ID.
 
 With the CLI, write a script, saved in `hardfin-import/` beside the tables, that walks a table and runs one create per
-row. With the connector, load one record per call to its create tool from the table below, passing the row as `body`. Up to about 100
-records, load them one by one; for more, offer to finish with the CLI, where the load can be scripted.
+row. With the connector, load a table of 10 records or fewer with one call per record to its create tool from the
+table below, passing the row as `body`. Load a larger table with its import tool, as "Import with the connector"
+below describes.
 
 Append each result to a ledger (table, source row, key, ID). With the CLI, use `hardfin-import/ledger.csv`; with the
 connector, keep it in the conversation or, if you can write files, in `hardfin-import/ledger.csv`.
 
-- Before each create, check the ledger, and look the record up by serial or name using the list operations in step 1,
-  so a rerun never duplicates
+- Before each create or import call, check the ledger, and look each record up by serial or name using the list
+  tools in step 1, so a rerun never duplicates
 - On a failure, write the row and the error's `code` and `errors` to a failures file with the CLI; with the connector,
   record the row, HTTP `status` and `errors` in the conversation or a failures file. Go on
 - Print a progress line every 50 rows
@@ -141,7 +142,44 @@ tool above. Compare every field sent with what came back. Fix the script or tool
 failures explain, ask about the rest in one message, and rerun.
 
 With the CLI, if `hardfin item import --help` succeeds, the CLI imports a whole table at once: use it, with
-`--dry-run` first. With the connector, use the per-record create tools above.
+`--dry-run` first.
+
+### Import with the connector
+
+A table of more than 10 records loads through its import tool. Each call takes a header row and up to 1,000 rows, and
+writes every row or none.
+
+| Kind | Import tool | Columns tool |
+| ---- | ----------- | ------------ |
+| Item | `import_items` | `list_item_import_columns` |
+| Customer | `import_customers` | `list_customer_import_columns` |
+| Site | `import_locations` | `list_location_import_columns` |
+| Asset | `import_assets` | `list_asset_import_columns` |
+
+`import_locations` creates sites only, with no parent. Load every zone with one `create_location` call, naming its
+parent site, whatever the table's size.
+
+- Build the table with the columns its columns tool lists. A row names related records the way those columns say,
+  such as an asset's item and location by name
+- Send `body` as `headerRow` and `rows`, with one string or null per cell
+- Before each call, check that every customer, location and item a row names is in the ledger or found by the list
+  tools in step 1. `import_locations` creates a customer for a company name that matches none, and `import_assets`
+  creates a customer or location for a name that matches none. Fix or ask about any name that does not match before
+  sending
+- `import_customers` updates an existing customer whose name matches a row. `import_locations` updates an existing
+  location whose name matches a row, whatever its company, and changes that location's company to the row's. Send a
+  row whose name matches an existing record only when the user asked for that record to change
+- Load the first row alone as a one-row import, read it back with the get tool above and the key the answer gives,
+  and compare every field. Then send the rest in calls of up to 1,000 rows
+- The answer gives each row's number and key, but no ID. Row numbers count within each call, where the header is
+  row 1, so row `n` is the row sent at `rows[n - 2]`. Add each row's key to the ledger against the file, tab and row
+  that row came from. A later create that needs one of these records' IDs reads it with the get tool and the key
+- `import_assets` lists any customer or location it created in `alsoCreated`. Report each one, though the check above
+  should leave it empty
+- A refused call wrote nothing, so the per-record "Go on" above does not apply to it. A row error names the row by
+  its number. A header error names the column. A cell-count error names `rows[i]`, counted from 0 within the call.
+  Fix the cause, or leave the failing rows out and record them as not loaded, then send the call again
+- Each asset's item must exist before `import_assets` runs
 
 Once the user approves the plan, keep going until every row is loaded or reported as not loaded. End your turn
 before that only with a question the user can answer, naming its rows; work still to do is not a question. A mistake
