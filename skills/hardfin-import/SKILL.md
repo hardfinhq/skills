@@ -153,23 +153,32 @@ writes every row or none.
 | ---- | ----------- | ------------ |
 | Item | `import_items` | `list_item_import_columns` |
 | Customer | `import_customers` | `list_customer_import_columns` |
-| Location or zone | `import_locations` | `list_location_import_columns` |
+| Site | `import_locations` | `list_location_import_columns` |
 | Asset | `import_assets` | `list_asset_import_columns` |
+
+`import_locations` creates sites only, with no parent. Load every zone with one `create_location` call, naming its
+parent site, whatever the table's size.
 
 - Build the table with the columns its columns tool lists. A row names related records the way those columns say,
   such as an asset's item and location by name
 - Send `body` as `headerRow` and `rows`, with one string or null per cell
+- Before each call, check that every customer, location and item a row names is in the ledger or found by the list
+  tools in step 1. `import_locations` creates a customer for a company name that matches none, and `import_assets`
+  creates a customer or location for a name that matches none. Fix or ask about any name that does not match before
+  sending
+- `import_customers` updates an existing customer whose name matches a row. `import_locations` updates an existing
+  location whose name matches a row, whatever its company, and changes that location's company to the row's. Send a
+  row whose name matches an existing record only when the user asked for that record to change
 - Load the first row alone as a one-row import, read it back with the get tool above and the key the answer gives,
   and compare every field. Then send the rest in calls of up to 1,000 rows
-- The answer gives each row's spreadsheet row number and key, but no ID. Add them to the ledger. A later create that
-  needs one of these records' IDs reads it with the get tool and the key
-- Row numbers count within each call, where the header is row 1, so the first row sent is row 2
-- A refused call wrote nothing. Its error names each failing row by its row number. Fix those rows, or leave them out and record them as not loaded, then send the call again
-- `import_customers` and `import_locations` update an existing record whose name matches a row. Send a row the user
-  confirmed is an existing record only when they asked for its fields to change
-- `import_assets` creates any customer or location a row names that does not exist yet, and lists it in
-  `alsoCreated`. Load customers and locations first, so `alsoCreated` stays empty, and report any name it lists as
-  one that did not match
+- The answer gives each row's number and key, but no ID. Row numbers count within each call, where the header is
+  row 1, so row `n` is the row sent at `rows[n - 2]`. Add each row's key to the ledger against the file, tab and row
+  that row came from. A later create that needs one of these records' IDs reads it with the get tool and the key
+- `import_assets` lists any customer or location it created in `alsoCreated`. Report each one, though the check above
+  should leave it empty
+- A refused call wrote nothing, so the per-record "Go on" above does not apply to it. A row error names the row by
+  its number. A header error names the column. A cell-count error names `rows[i]`, counted from 0 within the call.
+  Fix the cause, or leave the failing rows out and record them as not loaded, then send the call again
 - Each asset's item must exist before `import_assets` runs
 
 Once the user approves the plan, keep going until every row is loaded or reported as not loaded. End your turn
