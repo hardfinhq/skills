@@ -164,11 +164,12 @@ Before any change:
 3. Make the change
 4. Read the record back to confirm it
 
-An operation that cannot be undone, such as creating an asset, says so. Its description opens
-with **Cannot be undone.** and a note saying what stays, in `--help` and in the API reference.
-Its connector tool's description ends with the same note. The OpenAPI document marks it
-`x-hardfin-irreversible: true`, and its MCP tool carries `com.hardfin/irreversible` in `_meta`. Check every argument of such a call with the
-person first, because a mistake cannot be corrected by undoing it.
+An operation that cannot be undone, such as creating an asset, says so. Its description
+opens with **Cannot be undone.** and a note saying what stays, in `--help` and in the API
+reference. Its connector tool's description holds the same note and asks you to confirm
+the arguments. The OpenAPI document marks it `x-hardfin-irreversible: true`, and its MCP
+tool carries `com.hardfin/irreversible` in `_meta`. Check every argument of such a call
+with the person first, because a mistake cannot be corrected by undoing it.
 
 Set fields with one flag each, or send the whole body as JSON with `--input`:
 
@@ -230,9 +231,10 @@ that carries `event` instead of `code` is a notice, such as a newer CLI being pu
 
 ## Use the connector
 
-The app signs in with the person's own Hardfin account. It may grant read-only access.
-Every tool is still listed, and a write then fails asking for write scope: tell the
-person the change needs write access, and sign in again only when they ask.
+The app signs in with the person's own Hardfin account. It may grant read-only access,
+which lists only the read tools. When a step needs a write tool, such as `create_item`,
+and the tool list does not hold it, tell the person the change needs write access. Sign
+in again only when they ask.
 
 The connector offers one tool for each API operation, named verb first, such as
 `list_assets`, `get_asset`, `create_item` and `scrap_asset`. Find the tool that matches
@@ -244,9 +246,9 @@ argument, with the API's own name, not the CLI flag name. Pass the JSON request 
 `body`. Read the input schema before relying on an unknown field.
 Use `get_token` to check who is signed in and which organization.
 
-Every read tool takes `fields`, an array of field names. Use it to keep asset answers
-small. Use dotted names for nested fields, such as `address.city`. On a list, `totalCount` is always kept;
-an unknown field is refused.
+A read tool that answers with records takes `fields`, an array of field names. Use it to
+keep asset answers small. Use dotted names for nested fields, such as `address.city`. On a
+list, `totalCount` is always kept; an unknown field is refused.
 
 A successful call answers `data`, plus `pagination` on a list and `notices` when present.
 A failure is a tool error whose text holds the HTTP `status` and the API's `errors`,

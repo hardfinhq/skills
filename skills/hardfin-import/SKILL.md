@@ -40,7 +40,7 @@ Read each file named here at the moment it applies, every time; they hold what g
 
 Choose the route as `hardfin-cli`'s "Choose the route" describes. With the CLI, follow its steps 1 and 2, and make
 sure the sign in can write: `credential.canWrite` in `hardfin status --offline --json` is `true`. With the connector,
-use its "Use the connector" section; a write denied for scope needs the user's write access.
+use its "Use the connector" section; a create tool missing from the tool list needs the user's write access.
 
 With the CLI, run `hardfin login` yourself; it opens the user's browser and the user only approves there, so never ask
 them to run it. When the user's browser is on this machine, use `hardfin login` without `--no-browser`, even when you
