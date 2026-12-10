@@ -141,8 +141,9 @@ Before each table's full run, load its first row alone and read it back with the
 tool above. Compare every field sent with what came back. Fix the script or tool call before running the rest. After each table, fix what the
 failures explain, ask about the rest in one message, and rerun.
 
-With the CLI, if `hardfin item import --help` succeeds, the CLI imports a whole table at once: use it, with
-`--dry-run` first.
+With the CLI, if the first line `hardfin item import --help` prints is `Usage: hardfin item import [options]`, the CLI
+imports a whole table at once: use it, with `--dry-run` first. A CLI without the command prints `Usage: hardfin item`
+and the help for `item`, and exits 0.
 
 ### Import with the connector
 
