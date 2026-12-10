@@ -1,0 +1,1 @@
+{ "bump": "minor", "summary": "Name the connector's per-operation tools, such as list_assets and create_item, which replace hardfin_read, hardfin_create, hardfin_update and hardfin_delete" }
