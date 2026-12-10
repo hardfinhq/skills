@@ -108,8 +108,10 @@ def check(root, base):
         return [f"--base {base} is not a commit"]
 
     # The version moves only in the release workflow, so a pull request that edits it by hand would
-    # collide with another pull request that does the same.
-    shown = git(root, "show", f"{base}:hardfin-skills.json")
+    # collide with another pull request that does the same. We compare with where the branch began, so
+    # a release that reached main after the branch was cut does not count against it.
+    fork = git(root, "merge-base", base, "HEAD").stdout.strip()
+    shown = git(root, "show", f"{fork}:hardfin-skills.json")
     base_version = json.loads(shown.stdout).get("version") if shown.returncode == 0 else None
     if base_version is not None and version != base_version:
         errors.append(

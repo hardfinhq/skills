@@ -107,6 +107,17 @@ class ChangesTest(unittest.TestCase):
         self.commit("Bump by hand")
         self.assert_rejected(self.run_changes("check", "--base", "main"), "changed from 4.5.6 to 4.6.0")
 
+    def test_branch_cut_before_a_release(self):
+        # A release reaches main after this branch began, so main has a newer version than the branch.
+        self.edit_skill()
+        self.add_change("more-guidance", "minor")
+        self.commit("Change a skill")
+        self.git("checkout", "--quiet", "main")
+        self.set_versions("4.6.0")
+        self.commit("Release 4.6.0")
+        self.git("checkout", "--quiet", "change")
+        self.assert_passed(self.run_changes("check", "--base", "main"))
+
     def test_change_file_with_an_unknown_bump(self):
         self.add_change("more-guidance", "huge")
         self.commit("Add a bad change file")
