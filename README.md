@@ -22,8 +22,9 @@ The skills are authored here.
 | `.mcp.json`, `mcp.json` | The Hardfin MCP server connection for supported agents |
 | `hardfin-skills.json` | The release name and version |
 | `release/` | The CLI commands and flags this release was written against |
-| `scripts/` | The release checker |
-| `tests/` | Tests for the release checker and spreadsheet inspector |
+| `AGENTS.md`, `CLAUDE.md` | How to change and version the skills. Neither ships in a release |
+| `scripts/` | The release and version checkers |
+| `tests/` | Tests for the release and version checkers and the spreadsheet inspector |
 | `.github/workflows/` | CI checks and release packaging |
 
 ## Install
@@ -71,14 +72,15 @@ Each release is a tag `vX.Y.Z`. Its GitHub release carries three files:
 | `hardfin-skills-X.Y.Z.tar.gz.sha256` | The archive's SHA-256 checksum |
 | `cli-surface-X.Y.Z.json` | The CLI commands and flags the release was written against, from `hardfin agent-guide --json` |
 
-To make a release, bump every version field in one commit:
+A release is published when a version bump merges to `main`. The release workflow reads the
+version from `hardfin-skills.json`, creates the `vX.Y.Z` tag and the release, and attaches
+the three files. It waits until the CLI named in `release/cli-surface.json` is on npm.
 
-- `hardfin-skills.json`: `version`
-- `plugin.json` and `.claude-plugin/plugin.json`: `version`
-- `.claude-plugin/marketplace.json` and `.cursor-plugin/marketplace.json`: the `hardfin` entry's `version`
+[AGENTS.md](AGENTS.md) says which files ship, how to choose a version, and which fields to
+bump. CI fails a pull request that changes a shipped file under a version already released.
+Claude Code keeps a cached plugin until its manifest version changes.
 
-Merge the commit, then push the matching `vX.Y.Z` tag. The release workflow refuses a tag
-that does not match. Claude Code keeps a cached plugin until its manifest version changes.
+Do not create a tag or a release by hand.
 
 ## Markers
 
