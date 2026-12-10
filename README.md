@@ -22,8 +22,10 @@ The skills are authored here.
 | `.mcp.json`, `mcp.json` | The Hardfin MCP server connection for supported agents |
 | `hardfin-skills.json` | The release name and version |
 | `release/` | The CLI commands and flags this release was written against |
-| `scripts/` | The release checker |
-| `tests/` | Tests for the release checker and spreadsheet inspector |
+| `AGENTS.md`, `CLAUDE.md` | How to change and version the skills. Neither ships in a release |
+| `changes/` | The change files waiting for the next release |
+| `scripts/` | The release checker, and the script that reads the change files |
+| `tests/` | Tests for the scripts and the spreadsheet inspector |
 | `.github/workflows/` | CI checks and release packaging |
 
 ## Install
@@ -71,14 +73,17 @@ Each release is a tag `vX.Y.Z`. Its GitHub release carries three files:
 | `hardfin-skills-X.Y.Z.tar.gz.sha256` | The archive's SHA-256 checksum |
 | `cli-surface-X.Y.Z.json` | The CLI commands and flags the release was written against, from `hardfin agent-guide --json` |
 
-To make a release, bump every version field in one commit:
+A release is published when a pull request with a change file merges to `main`. A change file
+under `changes/` says whether the change is a patch, minor or major bump. The release workflow
+reads the change files, writes the next version into every manifest, and creates the `vX.Y.Z`
+tag and the release with its three files. It waits until the CLI named in
+`release/cli-surface.json` is on npm.
 
-- `hardfin-skills.json`: `version`
-- `plugin.json` and `.claude-plugin/plugin.json`: `version`
-- `.claude-plugin/marketplace.json` and `.cursor-plugin/marketplace.json`: the `hardfin` entry's `version`
+[AGENTS.md](AGENTS.md) says which files ship and how to write a change file. CI fails a pull
+request that changes a shipped file without one. Claude Code keeps a cached plugin until its
+manifest version changes.
 
-Merge the commit, then push the matching `vX.Y.Z` tag. The release workflow refuses a tag
-that does not match. Claude Code keeps a cached plugin until its manifest version changes.
+Do not edit a version field, create a tag, or create a release by hand.
 
 ## Markers
 
