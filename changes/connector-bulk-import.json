@@ -1,0 +1,1 @@
+{ "bump": "minor", "summary": "Load a table of more than 10 records through the connector's import tools, which take up to 1,000 rows a call" }
