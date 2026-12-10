@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: An existing release to attach its missing files to, such as 1.2.0. Leave empty to release the version in hardfin-skills.json
+        description: An existing release to attach its missing files to, such as 1.2.0. Leave empty to release the files under changes/
         required: false
 
 permissions:
   contents: read
 
-# One release at a time, so two merges in a row cannot both create the same version.
+# One release at a time, so two merges in a row cannot both take the same version.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -32,16 +32,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # The change files decide a new release. Without any, the only work is a release that lacks its files.
       - name: Choose the release
         id: choose
         run: |
-          VERSION="${INPUT_VERSION:-$(python3 -c 'import json; print(json.load(open("hardfin-skills.json"))["version"])')}"
+          NEXT=""
+
+          if [ -z "$INPUT_VERSION" ]; then
+            NEXT="$(python3 scripts/changes.py next)"
+          fi
+
+          VERSION="${INPUT_VERSION:-${NEXT:-$(python3 -c 'import json; print(json.load(open("hardfin-skills.json"))["version"])')}}"
           TAG="v$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "next=$NEXT" >> "$GITHUB_OUTPUT"
 
           # An existing tag is built from its own commit, so a repaired release holds what was tagged.
           if git rev-parse --verify --quiet "refs/tags/$TAG" > /dev/null; then
+            if [ -n "$NEXT" ]; then
+              echo "::error::The change files make $VERSION, which is already released. hardfin-skills.json should name the newest release"
+              exit 1
+            fi
+
             echo "new=false" >> "$GITHUB_OUTPUT"
             git checkout --quiet "$TAG"
           elif [ -n "$INPUT_VERSION" ]; then
@@ -66,9 +79,6 @@ jobs:
           if [ -z "$MISSING" ]; then
             echo "$TAG is released with all its files. Nothing to do"
           fi
-      - name: Check release
-        if: steps.choose.outputs.missing != ''
-        run: python3 scripts/check_release.py --tag "${{ steps.choose.outputs.tag }}"
       # A skills release may name CLI commands and flags, and every CLI in range downloads the newest
       # release, so a new release waits until the CLI it was written against is on npm.
       - name: Check the CLI is published
@@ -85,14 +95,31 @@ jobs:
             echo "::error::@hardfin/cli $CLI is not on npm yet. Run this workflow again once it is published"
             exit 1
           fi
+      # The version commit goes to main before the release exists. If main moved meanwhile, the push
+      # fails and the run queued for the newer commit releases the change files instead.
+      - name: Write the version
+        if: steps.choose.outputs.next != ''
+        env:
+          VERSION: ${{ steps.choose.outputs.version }}
+        run: |
+          python3 scripts/changes.py apply --notes "$RUNNER_TEMP/notes.md"
+          python3 scripts/check_release.py --tag "v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet -m "Release $VERSION"
+          git push origin HEAD:main
+      - name: Check release
+        if: steps.choose.outputs.missing != ''
+        run: python3 scripts/check_release.py --tag "${{ steps.choose.outputs.tag }}"
       - name: Build release files
         if: steps.choose.outputs.missing != ''
         env:
           VERSION: ${{ steps.choose.outputs.version }}
         run: |
-          tar --sort=name --mtime='1970-01-01 00:00:00Z' --owner=0 --group=0 --numeric-owner -cf - hardfin-skills.json skills | gzip -n -9 > "hardfin-skills-$VERSION.tar.gz"
-          sha256sum "hardfin-skills-$VERSION.tar.gz" > "hardfin-skills-$VERSION.tar.gz.sha256"
-          cp release/cli-surface.json "cli-surface-$VERSION.json"
+          tar --sort=name --mtime='1970-01-01 00:00:00Z' --owner=0 --group=0 --numeric-owner -cf - hardfin-skills.json skills | gzip -n -9 > "$RUNNER_TEMP/hardfin-skills-$VERSION.tar.gz"
+          (cd "$RUNNER_TEMP" && sha256sum "hardfin-skills-$VERSION.tar.gz" > "hardfin-skills-$VERSION.tar.gz.sha256")
+          cp release/cli-surface.json "$RUNNER_TEMP/cli-surface-$VERSION.json"
       # A new release is a draft until every file is attached, and publishing it creates the tag.
       - name: Publish release
         if: steps.choose.outputs.missing != ''
@@ -100,13 +127,25 @@ jobs:
           TAG: ${{ steps.choose.outputs.tag }}
           MISSING: ${{ steps.choose.outputs.missing }}
         run: |
+          FILES=""
+
+          for NAME in $MISSING; do
+            FILES="$FILES $RUNNER_TEMP/$NAME"
+          done
+
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" $MISSING
+            gh release upload "$TAG" $FILES
 
             if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ]; then
               gh release edit "$TAG" --draft=false --target "$(git rev-parse HEAD)"
             fi
           else
-            gh release create "$TAG" $MISSING --target "$(git rev-parse HEAD)" --title "$TAG" --generate-notes --draft
+            NOTES=()
+
+            if [ -f "$RUNNER_TEMP/notes.md" ]; then
+              NOTES=(--notes-file "$RUNNER_TEMP/notes.md")
+            fi
+
+            gh release create "$TAG" $FILES --target "$(git rev-parse HEAD)" --title "$TAG" --generate-notes "${NOTES[@]}" --draft
             gh release edit "$TAG" --draft=false
           fi

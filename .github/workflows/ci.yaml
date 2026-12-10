@@ -14,23 +14,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      # Full history and tags, so the version check can see every release and what this change touches.
+      # Full history, so the change file check can see what a pull request touches.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Check release
         run: python3 scripts/check_release.py
-      - name: Check version
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-        run: python3 scripts/check_version.py --base "$BASE"
+      - name: Check change files
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/changes.py check --base "origin/${{ github.base_ref }}"
       # A virtual environment keeps the test dependency off the runner's system Python.
       - name: Install test dependency
         run: python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install openpyxl==3.1.5
       - name: Test release checks
         run: python3 -I tests/check_release_test.py
-      - name: Test version check
-        run: python3 -I tests/check_version_test.py
+      - name: Test change files
+        run: python3 -I tests/changes_test.py
       - name: Test file inspector
         run: '"$RUNNER_TEMP/venv/bin/python" -I tests/inspect_files_test.py'
