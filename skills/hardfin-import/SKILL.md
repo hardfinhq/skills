@@ -60,6 +60,7 @@ Count each kind you will import, reading `totalCount` and no records. With the C
 Use the hidden-record rules in `hardfin-cli`'s `references/querying.md`. When an organization already holds records,
 every row you import must first be matched against them by the same rules as duplicates in `references/identity.md`,
 and a match is a question, not a second record. Never delete, archive or scrap a record this session did not create.
+Items already held can have item fields; read them before planning any, as `references/assets.md` describes.
 
 ## 2. Inspect every file
 
