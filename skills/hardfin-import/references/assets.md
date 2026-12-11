@@ -43,16 +43,26 @@ Read `hardfin-cli`'s `references/assets.md` for the asset data model.
 
 - Each identifier is its own field with a plain label, such as "Manufacturer serial", "IMEI" or "MAC address". Never
   combine several identifiers in one field, and never put them in the description
-- Item fields exist only on device items. Create the fields on each item whose assets carry them after the items load
-  and before any asset, with `hardfin item field create <item key> --field-type TEXT --label <label> --order <n>
-  --section 0`. `TEXT` keeps leading zeros and long digit strings as written. Record each field's ID in the ledger
+- Item fields exist only on device items. An item the organization already holds can have fields: read each such item
+  with `hardfin item get <item key>`, or the connector's `get_item` with `itemKey`, before planning its fields. Its
+  `fields` list gives each field's `id`, `key`, `label`, `type`, `section` and `order`. A field whose label matches an
+  identifier is reused, and its ID goes in the ledger. A matching field whose `type` is not `TEXT` is a question,
+  because its values must take that type. A field whose label is close but not the same, such as "Mfr serial" for
+  "Manufacturer serial", is a question
+- Create each field the item lacks after the items load and before any asset, with `hardfin item field create <item
+  key> --field-type TEXT --label <label> --order <n> --section 0`, numbering `--order` after any field the item
+  already has in section 0. `TEXT` keeps leading zeros and long digit strings as written. Record each field's ID in
+  the ledger, and check the ledger before each create, so a rerun reuses it. Labels are unique within an item, so a
+  create refused for its label means the field exists: read the item again and reuse it. An asset whose field could
+  not be created or found is reported with its values not set
 - `hardfin asset create` takes no field values. Set them right after each asset's create with `hardfin asset update
   <asset key> --metadata fieldId=<field ID>,value=<value>`, one `--metadata` per field. A blank identifier is left
   unset. A failed update is a failure to rerun as an update, never a second create
 - With the connector, find the tools that create an item field and set an asset's field values in its tool list, and
   check whether `list_asset_import_columns` lists the item's fields. If it offers neither, ask in the plan whether to
   load the identifiers with the CLI or leave them out
-- The plan lists each field to create, with its item, label and source column, and how many assets carry a value
+- The plan lists each field to create and each existing field to reuse, with its item, label and source column, and
+  how many assets carry a value
 
 ## Status and lifecycle
 
