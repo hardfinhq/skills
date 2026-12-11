@@ -4,8 +4,24 @@ Read `hardfin-cli`'s `references/assets.md` for the asset data model.
 
 ## Serials
 
-- A row whose serial is a placeholder, such as `TBD`, `N/A`, `?` or blank, is left out of the load and reported by
-  file, tab and row
+- When the files hold more than one identifier for each unit, such as the organization's own asset tag, a
+  manufacturer or contract manufacturer serial, a MAC address or an IMEI, which one becomes the serial is the
+  user's decision. Ask in the plan, never choose silently. Name each candidate column with a few of its values, how
+  many rows it fills and whether its values repeat, and propose one
+- Propose the organization's own identifier when it has one, because its people find, ship and service a unit by
+  that number. Propose the manufacturer serial when the organization has no identifiers of its own. Read the values
+  as well as the headers: an export can put asset tags under `Serial` and manufacturer serials under `Tag`
+- The first load into an organization that holds no assets decides what a serial means there for every later load.
+  Ask even when one candidate looks obvious, and say in the question that the choice carries forward. When the
+  organization already holds assets, read a few of their serials and propose the identifier they use; a file whose
+  identifiers do not match that convention is a question
+- A candidate missing on some units, or repeated across units, cannot be the serial for those rows, because every
+  asset needs a serial and a serial is unique across the organization. Name those rows in the question, and give the
+  count for each choice
+- The identifiers not chosen are item fields on the asset's item, with each unit's value set on the asset; see
+  "Identifiers as item fields" below
+- A row with no identifier of the unit, only placeholders such as `TBD`, `N/A`, `?` or blanks, is left out of the
+  load and reported by file, tab and row
 - A value in the serial column that is not one unit's serial is a question, naming its rows. Never load it as the
   serial. Three shapes give it away:
   - The same value on the rows of several units, which is a product code such as a GTIN
@@ -15,15 +31,28 @@ Read `hardfin-cli`'s `references/assets.md` for the asset data model.
   while the product's labels run longer, can be cut by a legacy system's field width. Ask for the full serials,
   naming the rows, before loading any of them
 - A MAC address in the serial column, such as `A4:5E:60:C2:19:8B`, can be a networked device's real serial. Load it as
-  written
+  written when it is the row's only identifier; beside another, it is one of the candidates above
 - The same serial on two rows is either one unit entered twice or a collision to ask about; see `identity.md`
 - Read serials as stored and repair what Excel did, as `source-files.md` describes
 - A full barcode string in the serial column, such as a GS1 string `(01)…(21)K7Q2210(17)…`, holds the serial after
   `(21)`; the product code and dates are not the serial
-- The organization's own asset tags in the serial column, beside manufacturer serials in a tag column, are swapped:
-  the manufacturer serial is the serial
-- Asset tags, quantities, parents and net book values are reported, or kept in the description where they help, never
-  forced into another field
+- Quantities, parents and net book values are reported, or kept in the description where they help, never forced
+  into another field
+
+## Identifiers as item fields
+
+- Each identifier is its own field with a plain label, such as "Manufacturer serial", "IMEI" or "MAC address". Never
+  combine several identifiers in one field, and never put them in the description
+- Item fields exist only on device items. Create the fields on each item whose assets carry them after the items load
+  and before any asset, with `hardfin item field create <item key> --field-type TEXT --label <label> --order <n>
+  --section 0`. `TEXT` keeps leading zeros and long digit strings as written. Record each field's ID in the ledger
+- `hardfin asset create` takes no field values. Set them right after each asset's create with `hardfin asset update
+  <asset key> --metadata fieldId=<field ID>,value=<value>`, one `--metadata` per field. A blank identifier is left
+  unset. A failed update is a failure to rerun as an update, never a second create
+- With the connector, find the tools that create an item field and set an asset's field values in its tool list, and
+  check whether `list_asset_import_columns` lists the item's fields. If it offers neither, ask in the plan whether to
+  load the identifiers with the CLI or leave them out
+- The plan lists each field to create, with its item, label and source column, and how many assets carry a value
 
 ## Status and lifecycle
 
@@ -46,4 +75,4 @@ Read `hardfin-cli`'s `references/assets.md` for the asset data model.
 ## Before the full load
 
 Load one asset, read it back with `get` or the connector's `get_asset` with `assetKey`,
-and compare every field sent, including cost, currency and dates, with what came back.
+and compare every field sent, including cost, currency, dates and item field values, with what came back.

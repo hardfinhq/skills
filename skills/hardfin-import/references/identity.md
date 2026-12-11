@@ -21,7 +21,8 @@ makes: it is silent, and it corrupts every count. Decide with evidence, and ask 
 These are not duplicates. Keep them apart unless the user says otherwise:
 
 - Consecutive or near-identical serials, such as `KX-2207`, `KX-2208`: different units
-- Two units with the same asset tag but different serials: two units, with the tag noted
+- Two units with the same asset tag but different manufacturer serials: two units. If the user chooses the tag as the
+  serial, the shared tag is a question naming both rows; see `assets.md`
 - The same serial under two different products: a collision, not a duplicate. Ask what distinguishes them;
   see `hardfin-cli`'s `references/assets.md`
 - Serials that differ only by a letter O against a zero, or I against 1: ask, never merge on a guess
