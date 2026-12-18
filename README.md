@@ -91,5 +91,5 @@ OpenAI's plugin directory refuses an MCP server with headers.
 ## More
 
 - The API reference for agents: https://developers.hardfin.com/llms.txt
-- The API reference for people: https://docs.hardfin.com
+- The API reference for people: https://developers.hardfin.com
 - The CLI: https://www.npmjs.com/package/@hardfin/cli
