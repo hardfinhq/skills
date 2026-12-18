@@ -1,6 +1,6 @@
 ---
 name: hardfin-cli
-description: Read and change records in a Hardfin organization with the Hardfin CLI (`hardfin`) or the Hardfin connector - assets, customers, items, locations, files, ownership and moves. Use when the person asks to look up, import, create, update, move, scrap or archive Hardfin data, to sign in to Hardfin, or to check what the CLI is connected to. Not for writing application code that calls the Hardfin API over HTTP; read https://docs.hardfin.com for that.
+description: Read and change records in a Hardfin organization with the Hardfin CLI (`hardfin`) or the Hardfin connector - assets, customers, items, locations, files, ownership and moves. Use when the person asks to look up, import, create, update, move, scrap or archive Hardfin data, to sign in to Hardfin, or to check what the CLI is connected to. Not for writing application code that calls the Hardfin API over HTTP; read https://developers.hardfin.com for that.
 ---
 
 # Hardfin CLI
