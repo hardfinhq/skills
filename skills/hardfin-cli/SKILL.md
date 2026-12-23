@@ -61,6 +61,42 @@ hardfin status --offline --json
 | The person gave you an API key                                     | Set `HARDFIN_API_KEY` in the environment |
 | The person only wants things looked up                             | Add `--read-only` to `hardfin login`     |
 
+### Ask where to keep the sign in
+
+Before the first `hardfin login`, ask the person where this computer should keep their sign
+in. Read `credential.storage` from the status output above. The CLI words it for their
+computer, because what they may be asked for differs between macOS, Windows and each Linux
+keyring.
+
+| `credential.storage`     | Do this                                                              |
+| ------------------------ | -------------------------------------------------------------------- |
+| `question` holds text    | Show the person that text, and wait for their answer                 |
+| `question` is null       | Tell the person what `note` says, then run `hardfin login`           |
+| There is no `storage`    | The CLI is older than 0.11.0. Run `hardfin login` without asking     |
+
+| The person chooses       | Run                                                                  |
+| ------------------------ | -------------------------------------------------------------------- |
+| The encrypted keyring    | `hardfin login`                                                      |
+| The unencrypted file     | `hardfin login --insecure-storage`                                   |
+
+- Show the text as it is. Do not name a keyring or a password it does not name
+- Never choose the file for the person, and never add `--insecure-storage` to get past a dialog
+- Never ask for their keychain, keyring or computer password. They type it into the
+  computer's own dialog
+- Ask once. When a sign in expires, sign in again the way `credential.storedIn` says: add
+  `--insecure-storage` when it is `file` and the person chose the file
+
+Just before you run `hardfin login`, tell the person that a browser tab opens for them to
+approve. When they chose the keyring and `mayPrompt` is true, add that its dialog may follow.
+You may see the command's output only once it ends, which is too late to warn them.
+
+When `hardfin login` answers `storedIn: "file"` and the person had chosen the keyring, tell
+them so. `fileReason` is `refused` when the dialog was refused, and `unavailable` when no
+keyring is set up. `hardfin secure` moves the sign in to the keyring later. Run it only when
+they ask.
+
+### Sign in
+
 `hardfin login` writes one JSON line on stderr before it waits,
 `{"event": "sign_in_url", "url": …, "browserOpened": …}`. Show the person `url`, and say
 whether a browser tab opened.

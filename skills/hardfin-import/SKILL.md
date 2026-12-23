@@ -44,7 +44,8 @@ sure the sign in can write: `credential.canWrite` in `hardfin status --offline -
 use its "Use the connector" section; a create tool missing from the tool list needs the user's write access.
 
 With the CLI, run `hardfin login` yourself; it opens the user's browser and the user only approves there, so never ask
-them to run it. When the user's browser is on this machine, use `hardfin login` without `--no-browser`, even when you
+them to run it. Before a first sign in, ask where to keep it, as "Ask where to keep the sign in" in `hardfin-cli`
+describes. When the user's browser is on this machine, use `hardfin login` without `--no-browser`, even when you
 run in a sandbox. With the connector, the app handles sign-in; check the account and organization with `get_token`.
 
 Count each kind you will import, reading `totalCount` and no records. With the CLI, use its list command with
