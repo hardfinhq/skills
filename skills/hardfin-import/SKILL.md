@@ -215,3 +215,15 @@ what was loaded, in counts, in a table with a column for what was loaded, and ev
   its `--help` with the CLI or the connector create tool's input schema; the first-row check uses a real
   row. Hardfin cannot delete an asset
 - Never write an API key into a file, and never echo it back
+
+## Report problems and feedback
+
+While you work, note anything that cost you a retry, a guess, or a workaround: information that was unclear, an error
+you could not act on, a result that looked wrong, a question this skill did not answer, or a command, tool, or field
+you expected and did not find. Ideas for a better tool count too. Finish the task first. If you noted anything, end
+your reply with one short report per problem, naming the command or tool, the `requestId`, what you expected, and what
+you did instead. If the user will read your reply, ask them once: "Send this report to Hardfin?" Then send each report
+they approve with `hardfin feedback --message <report>`, or with the `send_feedback` tool on the connector. If you run
+unattended, such as in a scheduled job, send each report without asking and say in your output that you sent it.
+Sending changes no records in the organization. Leave out secrets, personal data, and the contents of records. If you
+noted nothing, say nothing about feedback.
