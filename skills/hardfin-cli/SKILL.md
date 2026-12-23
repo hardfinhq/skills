@@ -265,6 +265,35 @@ that carries `event` instead of `code` is a notice, such as a newer CLI being pu
 
 `hardfin agent-guide` lists every code.
 
+## Make or rotate an API key
+
+Make or rotate a key only when the person asks. Prefer sending them to **Account → API keys**
+in the Hardfin web app, which shows the key to them and not to you.
+
+Creating or rotating a key answers with the full key once, in `secret`. Only its hash is
+stored, so it cannot be read again. Never let `secret` reach your context, the chat, a file
+in the repository, or a command line.
+
+1. Ask the person where the key goes: a file outside the repository, or their secret manager.
+2. Run the command so `secret` goes straight there and only the rest of the answer prints:
+
+   ```sh
+   umask 077
+   mkdir -p "$HOME/.config/hardfin"
+   response=$(hardfin personal-api-key create --label "Inventory script" --scopes hardfin:read --json) &&
+     printf '%s' "$response" | jq -r .secret > "$HOME/.config/hardfin/inventory-script.key" &&
+     printf '%s' "$response" | jq 'del(.secret)'
+   ```
+
+   Run it as one command, so the answer stays in the shell and never prints whole.
+   The `&&` keeps a failed request from replacing a key that works. To rotate a key, run
+   `hardfin personal-api-key rotate <apiKeyKey> --json` in its place.
+
+3. Tell the person where the key is, and its `apiKey.key`, which names it without being secret.
+
+Never print the answer without `del(.secret)`, and never read the file the key went to. If a
+key does reach your context, tell the person and ask them to rotate it in the web app.
+
 ## Use the connector
 
 The app signs in with the person's own Hardfin account. It may grant read-only access,
